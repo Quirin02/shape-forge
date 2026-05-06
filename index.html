@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Shape Forge</title>
+<style>
+  body {
+    margin: 0;
+    background: #1a1a2e;
+    font-family: -apple-system, system-ui, sans-serif;
+    color: #eee;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    user-select: none;
+  }
+  h1 { margin: 14px 0 4px; letter-spacing: 2px; }
+  #counters {
+    display: flex;
+    gap: 18px;
+    margin: 4px 0 2px;
+    font-size: 18px;
+    font-weight: bold;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 92vw;
+  }
+  .counter .label { font-size: 11px; opacity: 0.55; font-weight: normal; display: block; text-align: center; }
+  .counter.circles   { color: #e94560; }
+  .counter.squares   { color: #f5a623; }
+  .counter.triangles { color: #7ed957; }
+  .counter.pentagons { color: #4dc9ff; }
+  .counter.hexagons  { color: #a259ff; }
+  .counter.stars     { color: #ff5fa2; text-shadow: 0 0 10px rgba(255,95,162,0.4); }
+  .counter.shards    { color: #ffd700; text-shadow: 0 0 12px rgba(255,215,0,0.35); }
+  #rate { font-size: 13px; opacity: 0.55; margin-bottom: 8px; }
+  #challengeBanner {
+    background: #4a3a15;
+    border: 1px solid #d4a017;
+    padding: 8px 14px;
+    border-radius: 6px;
+    display: none;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 8px;
+    font-size: 13px;
+    max-width: 92vw;
+  }
+  #challengeBanner.show { display: flex; }
+  #challengeBanner button { padding: 4px 10px; min-width: 0; font-size: 11px; }
+  canvas {
+    background: #16213e;
+    border-radius: 8px;
+    cursor: pointer;
+    display: block;
+  }
+  #shop {
+    margin-top: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  button {
+    background: #0f3460;
+    color: #eee;
+    border: none;
+    padding: 10px 14px;
+    font-size: 13px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.1s;
+    min-width: 200px;
+  }
+  button:hover:not(:disabled) { background: #16498a; }
+  button:disabled { opacity: 0.32; cursor: not-allowed; }
+  .auto-btn { min-width: 130px; font-size: 12px; padding: 8px 10px; }
+  .auto-btn.on { background: #1d6e3a; }
+  .auto-btn.on:hover:not(:disabled) { background: #258647; }
+  .meta-btn { min-width: 180px; font-size: 12px; }
+  #prestigeBtn {
+    background: linear-gradient(135deg, #8a6500, #d4a017);
+    color: #1a1a2e;
+    font-weight: bold;
+    margin-top: 4px;
+    border: 1px solid rgba(255, 215, 0, 0.4);
+  }
+  #prestigeBtn:hover:not(:disabled) {
+    background: linear-gradient(135deg, #d4a017, #ffd700);
+  }
+  #prestigeBtn:disabled {
+    background: #2a2a3e;
+    color: #888;
+    border-color: transparent;
+  }
+  #info { font-size: 12px; opacity: 0.7; text-align: center; max-width: 500px; }
+  .sectionLabel { font-size: 11px; opacity: 0.5; margin-top: 4px; letter-spacing: 1px; }
+  #resetBtn {
+    margin-top: 10px;
+    background: transparent;
+    color: #888;
+    font-size: 11px;
+    padding: 4px 10px;
+    min-width: 0;
+  }
+  #resetBtn:hover:not(:disabled) { background: #2a1a2e; color: #e94560; }
+  #soundToggle {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    background: rgba(15, 52, 96, 0.55);
+    border: 1px solid #2a3a5a;
+    font-size: 12px;
+    padding: 6px 12px;
+    min-width: 90px;
+    z-index: 50;
+    cursor: pointer;
+    color: #ccc;
+    border-radius: 6px;
+  }
+  #soundToggle:hover { background: #16498a; color: #fff; }
+  #welcomeBack {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(135deg, #16498a, #0f3460);
+    color: #fff;
+    padding: 14px 22px;
+    border-radius: 8px;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.6);
+    font-size: 14px;
+    z-index: 100;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+    max-width: 90vw;
+    text-align: center;
+  }
+  #welcomeBack.show { opacity: 1; pointer-events: auto; }
+
+  /* Modals */
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.65);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+  }
+  .modal.show { display: flex; }
+  .modal-panel {
+    background: #1a2540;
+    border: 1px solid #2a3a5a;
+    border-radius: 12px;
+    padding: 18px 18px 14px;
+    width: 480px;
+    max-width: 92vw;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.75);
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    gap: 10px;
+  }
+  .modal-header h2 { margin: 0; font-size: 18px; letter-spacing: 1px; flex: 1; }
+  .modal-stat { font-size: 12px; opacity: 0.65; }
+  .modal-close {
+    background: transparent;
+    color: #aaa;
+    font-size: 22px;
+    padding: 0 8px;
+    min-width: 0;
+    border: none;
+    cursor: pointer;
+    line-height: 1;
+  }
+  .modal-close:hover { color: #fff; background: transparent; }
+  .modal-list { overflow-y: auto; flex: 1; padding-right: 4px; }
+
+  .ach-item {
+    display: flex;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    margin-bottom: 4px;
+    background: #0f1a30;
+    align-items: center;
+    opacity: 0.55;
+  }
+  .ach-item.unlocked { background: #1a3a25; opacity: 1; }
+  .ach-icon {
+    width: 28px; height: 28px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; color: #888; flex-shrink: 0;
+  }
+  .ach-item.unlocked .ach-icon { color: #7ed957; }
+  .ach-info { flex: 1; min-width: 0; }
+  .ach-name { font-weight: bold; font-size: 13px; }
+  .ach-desc { font-size: 11px; opacity: 0.7; margin-top: 1px; }
+
+  .chal-item {
+    background: #0f1a30;
+    padding: 12px;
+    border-radius: 6px;
+    margin-bottom: 8px;
+    border: 1px solid transparent;
+  }
+  .chal-item.completed { background: #1a3a25; }
+  .chal-item.active { background: #4a3a15; border-color: #d4a017; }
+  .chal-name { font-weight: bold; font-size: 14px; margin-bottom: 3px; }
+  .chal-desc { font-size: 12px; opacity: 0.85; margin-bottom: 4px; }
+  .chal-reward { font-size: 12px; color: #ffd700; margin-bottom: 6px; }
+  .chal-action { display: flex; gap: 8px; align-items: center; }
+  .chal-action button { font-size: 12px; padding: 6px 12px; min-width: 0; }
+  .chal-progress { font-size: 12px; opacity: 0.85; }
+
+  /* Achievement toast */
+  #achToast {
+    position: fixed;
+    top: 80px;
+    right: 20px;
+    background: linear-gradient(135deg, #1d6e3a, #2a8a4a);
+    color: #fff;
+    padding: 12px 18px;
+    border-radius: 8px;
+    box-shadow: 0 4px 22px rgba(0,0,0,0.5);
+    font-size: 13px;
+    transform: translateX(120%);
+    transition: transform 0.4s ease-out;
+    z-index: 150;
+    max-width: 280px;
+    pointer-events: none;
+  }
+  #achToast.show { transform: translateX(0); }
+</style>
+</head>
+<body>
+  <button id="soundToggle">Sound: ON</button>
+  <h1>SHAPE FORGE</h1>
+  <div id="counters">
+    <div class="counter circles"><span class="label">circles</span><span id="circlesC">0</span></div>
+    <div class="counter squares"><span class="label">squares</span><span id="squaresC">0</span></div>
+    <div class="counter triangles"><span class="label">triangles</span><span id="trianglesC">0</span></div>
+    <div class="counter pentagons"><span class="label">pentagons</span><span id="pentagonsC">0</span></div>
+    <div class="counter hexagons"><span class="label">hexagons</span><span id="hexagonsC">0</span></div>
+    <div class="counter stars"><span class="label">stars</span><span id="starsC">0</span></div>
+    <div class="counter shards"><span class="label">shards</span><span id="shardsC">0</span></div>
+  </div>
+  <div id="rate">+0.0 /s circles &middot; +0.0 /s squares</div>
+  <div id="challengeBanner">
+    Challenge: <b id="cbName"></b> &middot; <span id="cbProgress"></span>
+    <button id="cbAbandon">Abandon</button>
+  </div>
+  <canvas id="game" width="500" height="400"></canvas>
+  <div id="shop">
+    <div class="row">
+      <button id="buyCircleForger">Buy Circle Forger — 10</button>
+      <button id="buySquareForger">Buy Square Forger — 50</button>
+    </div>
+    <div class="row">
+      <button id="combineTriBtn">Combine 5&#9679;+5&#9632; &rarr; 1 &#9651;</button>
+      <button id="combinePentBtn">Combine 3&#9651; &rarr; 1 &#11039;</button>
+    </div>
+    <div class="row">
+      <button id="combineHexBtn">Combine 2&#11039; &rarr; 1 &#11042;</button>
+      <button id="combineStarBtn">Combine 1&#11042;+2&#11039;+5&#9651; &rarr; 1 &#9733;</button>
+    </div>
+    <div class="sectionLabel">— AUTO-COMBINE —</div>
+    <div class="row">
+      <button class="auto-btn" id="autoTriBtn">Auto &#9651;</button>
+      <button class="auto-btn" id="autoPentBtn">Auto &#11039;</button>
+      <button class="auto-btn" id="autoHexBtn">Auto &#11042;</button>
+      <button class="auto-btn" id="autoStarBtn">Auto &#9733;</button>
+    </div>
+    <div class="sectionLabel">— META UPGRADES —</div>
+    <div class="row">
+      <button class="meta-btn" id="achBtn">Achievements 0/0</button>
+      <button class="meta-btn" id="challengeBtn">Challenges 0/0</button>
+      <button class="meta-btn" id="offlineBtn">Offline cap: 4h</button>
+    </div>
+    <button id="prestigeBtn">◆ Prestige</button>
+    <div id="info">
+      Forgers: <span id="cfCount">0</span>c &middot; <span id="sfCount">0</span>s &nbsp;|&nbsp;
+      Production: <span id="bonusPct">×1.00</span>
+    </div>
+    <button id="resetBtn">reset save</button>
+  </div>
+  <div id="welcomeBack"></div>
+  <div id="achToast"></div>
+
+  <div class="modal" id="achModal">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2>ACHIEVEMENTS</h2>
+        <span class="modal-stat" id="achStat">0 / 0 unlocked</span>
+        <button class="modal-close" id="achClose">×</button>
+      </div>
+      <div class="modal-list" id="achList"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="challengeModal">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2>CHALLENGES</h2>
+        <span class="modal-stat" id="challengeStat">0 / 0 completed</span>
+        <button class="modal-close" id="challengeClose">×</button>
+      </div>
+      <div class="modal-list" id="challengeList"></div>
+    </div>
+  </div>
+
+<script>
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+
+  const SAVE_KEY = 'shapeforge_save_v1';
+  const PRESTIGE_DIVISOR = 1000;
+
+  // ===== STATE =====
+  const state = {
+    circles: 0, squares: 0,
+    triangles: 0, pentagons: 0, hexagons: 0, stars: 0,
+    circleForgers: 0, squareForgers: 0,
+    shards: 0, circlesThisRun: 0,
+    autoTriangleUnlocked: false, autoTriangleOn: false,
+    autoPentagonUnlocked: false, autoPentagonOn: false,
+    autoHexagonUnlocked: false, autoHexagonOn: false,
+    autoStarUnlocked: false, autoStarOn: false,
+    achievements: {},
+    offlineCapTier: 0,
+    lifetimeCircles: 0,
+    lifetimeClicks: 0,
+    lifetimePrestiges: 0,
+    activeChallenge: null,
+    completedChallenges: {},
+    soundOn: true,
+    clickPulse: 0,
+  };
+
+  const SAVED_KEYS = [
+    'circles','squares','triangles','pentagons','hexagons','stars',
+    'circleForgers','squareForgers',
+    'shards','circlesThisRun',
+    'autoTriangleUnlocked','autoTriangleOn',
+    'autoPentagonUnlocked','autoPentagonOn',
+    'autoHexagonUnlocked','autoHexagonOn',
+    'autoStarUnlocked','autoStarOn',
+    'achievements','offlineCapTier',
+    'lifetimeCircles','lifetimeClicks','lifetimePrestiges',
+    'activeChallenge','completedChallenges','soundOn',
+  ];
+
+  // ===== CONSTANTS =====
+  const CIRCLE_FORGER = { base: 10, mult: 1.15, rate: 1.0 };
+  const SQUARE_FORGER = { base: 50, mult: 1.20, rate: 0.5 };
+  const COMBINE_TRI  = { circles: 5, squares: 5 };
+  const COMBINE_PENT = { triangles: 3 };
+  const COMBINE_HEX  = { pentagons: 2 };
+  const COMBINE_STAR = { hexagons: 1, pentagons: 2, triangles: 5 };
+  const TRIANGLE_BONUS = 0.10;
+  const PENTAGON_BONUS = 0.50;
+  const HEXAGON_BONUS  = 1.50;
+  const STAR_BONUS     = 5.00;
+  const SHARD_BONUS    = 0.10;
+  const ACH_BONUS      = 0.01;
+  const AUTO_COSTS = { Triangle: 5, Pentagon: 25, Hexagon: 100, Star: 500 };
+  const AUTO_GLYPH = { Triangle: '△', Pentagon: '⬟', Hexagon: '⬢', Star: '★' };
+  const OFFLINE_TIERS = [
+    { hours: 4,  cost: 0 },
+    { hours: 8,  cost: 50 },
+    { hours: 12, cost: 200 },
+    { hours: 24, cost: 1000 },
+  ];
+
+  const ACHIEVEMENTS = [
+    { id: 'firstClick',     name: 'First Forge',         desc: 'Click to forge a circle.',          check: () => state.lifetimeClicks >= 1 },
+    { id: 'firstCForger',   name: 'Industrialized',      desc: 'Buy a Circle Forger.',              check: () => state.circleForgers >= 1 },
+    { id: 'firstSForger',   name: 'Squared Away',        desc: 'Buy a Square Forger.',              check: () => state.squareForgers >= 1 },
+    { id: 'firstTriangle',  name: 'Sharp Edges',         desc: 'Combine a Triangle.',               check: () => state.triangles >= 1 },
+    { id: 'firstPentagon',  name: 'Five Sides',          desc: 'Combine a Pentagon.',               check: () => state.pentagons >= 1 },
+    { id: 'firstHexagon',   name: 'Honeycomb',           desc: 'Combine a Hexagon.',                check: () => state.hexagons >= 1 },
+    { id: 'firstStar',      name: 'A Star Is Born',      desc: 'Combine a Star.',                   check: () => state.stars >= 1 },
+    { id: 'firstPrestige',  name: 'Reborn',              desc: 'Prestige for the first time.',      check: () => state.lifetimePrestiges >= 1 },
+    { id: 'clicks100',      name: 'Persistent',          desc: '100 lifetime clicks.',              check: () => state.lifetimeClicks >= 100 },
+    { id: 'clicks1k',       name: 'Click Master',        desc: '1,000 lifetime clicks.',            check: () => state.lifetimeClicks >= 1000 },
+    { id: 'circles100',     name: 'Round Numbers',       desc: '100 lifetime circles.',             check: () => state.lifetimeCircles >= 100 },
+    { id: 'circles1k',      name: 'Kilo Circle',         desc: '1K lifetime circles.',              check: () => state.lifetimeCircles >= 1000 },
+    { id: 'circles100k',    name: 'Hundred K',           desc: '100K lifetime circles.',            check: () => state.lifetimeCircles >= 100000 },
+    { id: 'circles10m',     name: 'Mega Forge',          desc: '10M lifetime circles.',             check: () => state.lifetimeCircles >= 1e7 },
+    { id: 'circles1b',      name: 'Billion Circles',     desc: '1B lifetime circles.',              check: () => state.lifetimeCircles >= 1e9 },
+    { id: 'cForgers10',     name: 'Forge Factory',       desc: 'Own 10 Circle Forgers.',            check: () => state.circleForgers >= 10 },
+    { id: 'cForgers25',     name: 'Mass Production',     desc: 'Own 25 Circle Forgers.',            check: () => state.circleForgers >= 25 },
+    { id: 'sForgers10',     name: 'Square Empire',       desc: 'Own 10 Square Forgers.',            check: () => state.squareForgers >= 10 },
+    { id: 'triangles10',    name: 'Triangle Set',        desc: 'Own 10 Triangles at once.',         check: () => state.triangles >= 10 },
+    { id: 'pentagons5',     name: 'Pentagon Quint',      desc: 'Own 5 Pentagons at once.',          check: () => state.pentagons >= 5 },
+    { id: 'hexagons3',      name: 'Hex Trio',            desc: 'Own 3 Hexagons at once.',           check: () => state.hexagons >= 3 },
+    { id: 'stars3',         name: 'Constellation',       desc: 'Own 3 Stars at once.',              check: () => state.stars >= 3 },
+    { id: 'prestige5',      name: 'Cycle of Forms',      desc: 'Prestige 5 times.',                 check: () => state.lifetimePrestiges >= 5 },
+    { id: 'prestige10',     name: 'Eternal Forger',      desc: 'Prestige 10 times.',                check: () => state.lifetimePrestiges >= 10 },
+    { id: 'shards50',       name: 'Shard Collector',     desc: 'Hold 50 Shards.',                   check: () => state.shards >= 50 },
+    { id: 'shards500',      name: 'Crystallized',        desc: 'Hold 500 Shards.',                  check: () => state.shards >= 500 },
+    { id: 'autoTri',        name: 'Hands Free',          desc: 'Unlock Auto-Triangle.',             check: () => state.autoTriangleUnlocked },
+    { id: 'autoPent',       name: 'On Autopilot',        desc: 'Unlock Auto-Pentagon.',             check: () => state.autoPentagonUnlocked },
+    { id: 'autoHex',        name: 'Hex Automation',      desc: 'Unlock Auto-Hexagon.',              check: () => state.autoHexagonUnlocked },
+    { id: 'autoStar',       name: 'Stargazer',           desc: 'Unlock Auto-Star.',                 check: () => state.autoStarUnlocked },
+  ];
+
+  const CHALLENGES = [
+    {
+      id: 'pureClick',
+      name: 'Pure Click',
+      desc: 'No forgers can be bought.',
+      goal: 100,
+      goalLabel: '100 circles this run',
+      reward: '+25% click power, permanently',
+    },
+    {
+      id: 'noCombos',
+      name: 'No Combos',
+      desc: 'Combine buttons disabled.',
+      goal: 5000,
+      goalLabel: '5K circles this run',
+      reward: '×1.20 production globally',
+    },
+    {
+      id: 'noAutopilot',
+      name: 'No Autopilot',
+      desc: 'Auto-combines forced off.',
+      goal: 50000,
+      goalLabel: '50K circles this run',
+      reward: '×1.25 production globally',
+    },
+    {
+      id: 'soloRun',
+      name: 'Solo Run',
+      desc: 'Shard multiplier disabled this run.',
+      goal: 500000,
+      goalLabel: '500K circles this run',
+      reward: '+1 Shard per prestige',
+    },
+  ];
+
+  const COLORS = {
+    circle: '#e94560', square: '#f5a623',
+    triangle: '#7ed957', pentagon: '#4dc9ff',
+    hexagon: '#a259ff', star: '#ff5fa2',
+    shard: '#ffd700',
+  };
+
+  const $ = id => document.getElementById(id);
+  const els = {
+    circlesC: $('circlesC'), squaresC: $('squaresC'),
+    trianglesC: $('trianglesC'), pentagonsC: $('pentagonsC'),
+    hexagonsC: $('hexagonsC'), starsC: $('starsC'),
+    shardsC: $('shardsC'),
+    rate: $('rate'),
+    cfBtn: $('buyCircleForger'), sfBtn: $('buySquareForger'),
+    combineTriBtn: $('combineTriBtn'), combinePentBtn: $('combinePentBtn'),
+    combineHexBtn: $('combineHexBtn'), combineStarBtn: $('combineStarBtn'),
+    autoTriBtn: $('autoTriBtn'), autoPentBtn: $('autoPentBtn'),
+    autoHexBtn: $('autoHexBtn'), autoStarBtn: $('autoStarBtn'),
+    achBtn: $('achBtn'), challengeBtn: $('challengeBtn'), offlineBtn: $('offlineBtn'),
+    prestigeBtn: $('prestigeBtn'),
+    cfCount: $('cfCount'), sfCount: $('sfCount'), bonusPct: $('bonusPct'),
+    resetBtn: $('resetBtn'),
+    welcomeBack: $('welcomeBack'),
+    achToast: $('achToast'),
+    achModal: $('achModal'), achClose: $('achClose'), achList: $('achList'), achStat: $('achStat'),
+    challengeModal: $('challengeModal'), challengeClose: $('challengeClose'),
+    challengeList: $('challengeList'), challengeStat: $('challengeStat'),
+    challengeBanner: $('challengeBanner'), cbName: $('cbName'), cbProgress: $('cbProgress'),
+    cbAbandon: $('cbAbandon'),
+    soundToggle: $('soundToggle'),
+  };
+
+  const floats = [];
+  const particles = [];
+
+  // ===== MATH =====
+  function nextCost(forger, owned) {
+    return Math.ceil(forger.base * Math.pow(forger.mult, owned));
+  }
+  function shapeBonus() {
+    return 1 + state.triangles * TRIANGLE_BONUS
+             + state.pentagons * PENTAGON_BONUS
+             + state.hexagons  * HEXAGON_BONUS
+             + state.stars     * STAR_BONUS;
+  }
+  function shardMult() {
+    if (state.activeChallenge === 'soloRun') return 1;
+    return 1 + state.shards * SHARD_BONUS;
+  }
+  function achievementCount() { return Object.keys(state.achievements).length; }
+  function achievementMult() { return 1 + ACH_BONUS * achievementCount(); }
+  function challengeRewardMult() {
+    let m = 1;
+    if (state.completedChallenges.noCombos)    m *= 1.20;
+    if (state.completedChallenges.noAutopilot) m *= 1.25;
+    return m;
+  }
+  function clickPower() {
+    return state.completedChallenges.pureClick ? 1.25 : 1;
+  }
+  function productionMult() {
+    return shapeBonus() * shardMult() * achievementMult() * challengeRewardMult();
+  }
+  function circlesPerSec() { return state.circleForgers * CIRCLE_FORGER.rate * productionMult(); }
+  function squaresPerSec() { return state.squareForgers * SQUARE_FORGER.rate * productionMult(); }
+  function potentialShards() { return Math.floor(Math.sqrt(state.circlesThisRun / PRESTIGE_DIVISOR)); }
+  function offlineCapSec() { return OFFLINE_TIERS[state.offlineCapTier].hours * 3600; }
+
+  function format(n) {
+    if (n < 1000) return Math.floor(n).toString();
+    if (n < 1e6) return (n / 1e3).toFixed(1) + 'K';
+    if (n < 1e9) return (n / 1e6).toFixed(1) + 'M';
+    if (n < 1e12) return (n / 1e9).toFixed(1) + 'B';
+    return (n / 1e12).toFixed(1) + 'T';
+  }
+  function formatTime(sec) {
+    sec = Math.floor(sec);
+    if (sec < 60) return sec + 's';
+    if (sec < 3600) return Math.floor(sec / 60) + 'm ' + (sec % 60) + 's';
+    return Math.floor(sec / 3600) + 'h ' + Math.floor((sec % 3600) / 60) + 'm';
+  }
+
+  // ===== AUDIO =====
+  let audioCtx = null;
+  let lastClickSound = 0;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+      catch (e) { return null; }
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  function playTone(freq, duration, type, volume) {
+    if (!state.soundOn) return;
+    const c = ensureAudio();
+    if (!c) return;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(volume || 0.05, c.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + duration);
+    osc.connect(gain).connect(c.destination);
+    osc.start();
+    osc.stop(c.currentTime + duration);
+  }
+  function playClickSound() {
+    if (!state.soundOn) return;
+    const now = performance.now();
+    if (now - lastClickSound < 40) return;
+    lastClickSound = now;
+    playTone(750, 0.05, 'square', 0.03);
+  }
+  function playCombineSound(tier) {
+    const baseFreq = 350 + tier * 90;
+    playTone(baseFreq, 0.12, 'sine', 0.07);
+    setTimeout(() => playTone(baseFreq * 1.5, 0.14, 'sine', 0.07), 70);
+  }
+  function playAchievementSound() {
+    playTone(523.25, 0.15, 'sine', 0.06);
+    setTimeout(() => playTone(659.25, 0.15, 'sine', 0.06), 90);
+    setTimeout(() => playTone(783.99, 0.25, 'sine', 0.07), 180);
+  }
+  function playPrestigeSound() {
+    const notes = [261.63, 329.63, 392, 523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((f, i) => setTimeout(() => playTone(f, 0.18, 'sine', 0.04), i * 60));
+  }
+
+  // ===== PARTICLES =====
+  function spawnBurst(x, y, count, color, speed, life) {
+    speed = speed || 100;
+    life = life || 0.7;
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const v = speed * (0.4 + Math.random() * 0.6);
+      particles.push({
+        x, y,
+        vx: Math.cos(angle) * v,
+        vy: Math.sin(angle) * v,
+        life: life * (0.7 + Math.random() * 0.6),
+        maxLife: life,
+        color,
+        size: 2 + Math.random() * 3,
+        gravity: 60,
+      });
+    }
+  }
+  function updateParticles(dt) {
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += p.gravity * dt;
+      p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+  }
+  function drawParticles() {
+    for (const p of particles) {
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // ===== UI UPDATES =====
+  function updateAutoBtn(btn, kind) {
+    const cost = AUTO_COSTS[kind];
+    const unlocked = state['auto' + kind + 'Unlocked'];
+    const on = state['auto' + kind + 'On'];
+    const g = AUTO_GLYPH[kind];
+    if (state.activeChallenge === 'noAutopilot' && unlocked) {
+      btn.textContent = 'Auto ' + g + ' (locked)';
+      btn.disabled = true;
+      btn.classList.remove('on');
+      return;
+    }
+    if (!unlocked) {
+      btn.textContent = 'Auto ' + g + ' — ' + cost + ' ◆';
+      btn.disabled = state.shards < cost;
+      btn.classList.remove('on');
+    } else {
+      btn.textContent = 'Auto ' + g + ': ' + (on ? 'ON' : 'OFF');
+      btn.disabled = false;
+      btn.classList.toggle('on', on);
+    }
+  }
+
+  function updateOfflineBtn() {
+    const cur = OFFLINE_TIERS[state.offlineCapTier];
+    const next = OFFLINE_TIERS[state.offlineCapTier + 1];
+    if (next) {
+      els.offlineBtn.textContent = 'Offline cap: ' + cur.hours + 'h → ' + next.hours + 'h (' + next.cost + ' ◆)';
+      els.offlineBtn.disabled = state.shards < next.cost;
+    } else {
+      els.offlineBtn.textContent = 'Offline cap: ' + cur.hours + 'h (max)';
+      els.offlineBtn.disabled = true;
+    }
+  }
+
+  function updateAchBtn() {
+    els.achBtn.textContent = 'Achievements ' + achievementCount() + '/' + ACHIEVEMENTS.length;
+  }
+  function updateChallengeBtn() {
+    const completed = Object.keys(state.completedChallenges).length;
+    els.challengeBtn.textContent = 'Challenges ' + completed + '/' + CHALLENGES.length;
+  }
+  function updateChallengeBanner() {
+    if (state.activeChallenge) {
+      const c = CHALLENGES.find(x => x.id === state.activeChallenge);
+      els.cbName.textContent = c.name;
+      els.cbProgress.textContent = format(state.circlesThisRun) + ' / ' + format(c.goal) + ' circles';
+      els.challengeBanner.classList.add('show');
+    } else {
+      els.challengeBanner.classList.remove('show');
+    }
+  }
+
+  function updateUI() {
+    els.circlesC.textContent = format(state.circles);
+    els.squaresC.textContent = format(state.squares);
+    els.trianglesC.textContent = format(state.triangles);
+    els.pentagonsC.textContent = format(state.pentagons);
+    els.hexagonsC.textContent = format(state.hexagons);
+    els.starsC.textContent = format(state.stars);
+    els.shardsC.textContent = format(state.shards);
+    els.rate.textContent = '+' + circlesPerSec().toFixed(1) + ' /s circles · +' + squaresPerSec().toFixed(1) + ' /s squares';
+
+    const inPureClick = state.activeChallenge === 'pureClick';
+    const inNoCombos = state.activeChallenge === 'noCombos';
+
+    const cfCost = nextCost(CIRCLE_FORGER, state.circleForgers);
+    const sfCost = nextCost(SQUARE_FORGER, state.squareForgers);
+    els.cfBtn.textContent = inPureClick ? 'Circle Forger (locked)' : 'Buy Circle Forger — ' + format(cfCost);
+    els.sfBtn.textContent = inPureClick ? 'Square Forger (locked)' : 'Buy Square Forger — ' + format(sfCost);
+    els.cfBtn.disabled = inPureClick || state.circles < cfCost;
+    els.sfBtn.disabled = inPureClick || state.circles < sfCost;
+
+    els.combineTriBtn.disabled  = inNoCombos || state.circles < COMBINE_TRI.circles || state.squares < COMBINE_TRI.squares;
+    els.combinePentBtn.disabled = inNoCombos || state.triangles < COMBINE_PENT.triangles;
+    els.combineHexBtn.disabled  = inNoCombos || state.pentagons < COMBINE_HEX.pentagons;
+    els.combineStarBtn.disabled = inNoCombos || state.hexagons < COMBINE_STAR.hexagons || state.pentagons < COMBINE_STAR.pentagons || state.triangles < COMBINE_STAR.triangles;
+
+    updateAutoBtn(els.autoTriBtn, 'Triangle');
+    updateAutoBtn(els.autoPentBtn, 'Pentagon');
+    updateAutoBtn(els.autoHexBtn, 'Hexagon');
+    updateAutoBtn(els.autoStarBtn, 'Star');
+    updateOfflineBtn();
+    updateAchBtn();
+    updateChallengeBtn();
+    updateChallengeBanner();
+
+    const potential = potentialShards();
+    if (potential > 0) {
+      els.prestigeBtn.textContent = '◆ Prestige for ' + potential + ' Shards';
+      els.prestigeBtn.disabled = false;
+    } else {
+      const need = Math.max(0, PRESTIGE_DIVISOR - Math.floor(state.circlesThisRun));
+      els.prestigeBtn.textContent = '◆ Prestige (need ' + format(need) + ' more circles this run)';
+      els.prestigeBtn.disabled = true;
+    }
+
+    els.cfCount.textContent = state.circleForgers;
+    els.sfCount.textContent = state.squareForgers;
+    els.bonusPct.textContent = '×' + productionMult().toFixed(2);
+  }
+
+  // ===== INPUT =====
+  canvas.addEventListener('click', (e) => {
+    const click = clickPower();
+    state.circles += click;
+    state.circlesThisRun += click;
+    state.lifetimeCircles += click;
+    state.lifetimeClicks += 1;
+    state.clickPulse = 1;
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const text = '+' + (Number.isInteger(click) ? click : click.toFixed(2));
+    floats.push({ x, y, text, life: 1, color: COLORS.circle });
+    spawnBurst(x, y, 4, COLORS.circle, 90, 0.5);
+    playClickSound();
+  });
+
+  els.cfBtn.addEventListener('click', () => {
+    if (state.activeChallenge === 'pureClick') return;
+    const c = nextCost(CIRCLE_FORGER, state.circleForgers);
+    if (state.circles >= c) { state.circles -= c; state.circleForgers += 1; save(); }
+  });
+  els.sfBtn.addEventListener('click', () => {
+    if (state.activeChallenge === 'pureClick') return;
+    const c = nextCost(SQUARE_FORGER, state.squareForgers);
+    if (state.circles >= c) { state.circles -= c; state.squareForgers += 1; save(); }
+  });
+
+  function combineEffect(text, color, tier, size) {
+    floats.push({ x: canvas.width / 2, y: canvas.height / 2 - 100, text, life: 1.2 + tier * 0.2, color, size });
+    spawnBurst(canvas.width / 2, canvas.height / 2, 6 + tier * 4, color, 100 + tier * 30, 0.7);
+    playCombineSound(tier);
+  }
+  els.combineTriBtn.addEventListener('click', () => {
+    if (state.activeChallenge === 'noCombos') return;
+    if (state.circles >= COMBINE_TRI.circles && state.squares >= COMBINE_TRI.squares) {
+      state.circles -= COMBINE_TRI.circles;
+      state.squares -= COMBINE_TRI.squares;
+      state.triangles += 1;
+      combineEffect('+1 △', COLORS.triangle, 1);
+      save();
+    }
+  });
+  els.combinePentBtn.addEventListener('click', () => {
+    if (state.activeChallenge === 'noCombos') return;
+    if (state.triangles >= COMBINE_PENT.triangles) {
+      state.triangles -= COMBINE_PENT.triangles;
+      state.pentagons += 1;
+      combineEffect('+1 ⬟', COLORS.pentagon, 2);
+      save();
+    }
+  });
+  els.combineHexBtn.addEventListener('click', () => {
+    if (state.activeChallenge === 'noCombos') return;
+    if (state.pentagons >= COMBINE_HEX.pentagons) {
+      state.pentagons -= COMBINE_HEX.pentagons;
+      state.hexagons += 1;
+      combineEffect('+1 ⬢', COLORS.hexagon, 3);
+      save();
+    }
+  });
+  els.combineStarBtn.addEventListener('click', () => {
+    if (state.activeChallenge === 'noCombos') return;
+    if (state.hexagons >= COMBINE_STAR.hexagons && state.pentagons >= COMBINE_STAR.pentagons && state.triangles >= COMBINE_STAR.triangles) {
+      state.hexagons -= COMBINE_STAR.hexagons;
+      state.pentagons -= COMBINE_STAR.pentagons;
+      state.triangles -= COMBINE_STAR.triangles;
+      state.stars += 1;
+      combineEffect('+1 ★', COLORS.star, 4, 26);
+      save();
+    }
+  });
+
+  function setupAutoBtn(btn, kind) {
+    btn.addEventListener('click', () => {
+      if (state.activeChallenge === 'noAutopilot') return;
+      const unlockedKey = 'auto' + kind + 'Unlocked';
+      const onKey = 'auto' + kind + 'On';
+      const cost = AUTO_COSTS[kind];
+      if (!state[unlockedKey]) {
+        if (state.shards >= cost) {
+          state.shards -= cost;
+          state[unlockedKey] = true;
+          state[onKey] = true;
+          save();
+        }
+      } else {
+        state[onKey] = !state[onKey];
+        save();
+      }
+    });
+  }
+  setupAutoBtn(els.autoTriBtn, 'Triangle');
+  setupAutoBtn(els.autoPentBtn, 'Pentagon');
+  setupAutoBtn(els.autoHexBtn, 'Hexagon');
+  setupAutoBtn(els.autoStarBtn, 'Star');
+
+  els.offlineBtn.addEventListener('click', () => {
+    const next = OFFLINE_TIERS[state.offlineCapTier + 1];
+    if (!next || state.shards < next.cost) return;
+    state.shards -= next.cost;
+    state.offlineCapTier += 1;
+    save();
+  });
+
+  els.achBtn.addEventListener('click', () => {
+    renderAchList();
+    els.achModal.classList.add('show');
+  });
+  els.achClose.addEventListener('click', () => els.achModal.classList.remove('show'));
+  els.achModal.addEventListener('click', (e) => {
+    if (e.target === els.achModal) els.achModal.classList.remove('show');
+  });
+
+  els.challengeBtn.addEventListener('click', () => {
+    renderChallengeList();
+    els.challengeModal.classList.add('show');
+  });
+  els.challengeClose.addEventListener('click', () => els.challengeModal.classList.remove('show'));
+  els.challengeModal.addEventListener('click', (e) => {
+    if (e.target === els.challengeModal) els.challengeModal.classList.remove('show');
+  });
+  els.challengeList.addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    if (btn.dataset.action === 'start') startChallenge(btn.dataset.id);
+    else if (btn.dataset.action === 'abandon') abandonChallenge();
+  });
+  els.cbAbandon.addEventListener('click', abandonChallenge);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      els.achModal.classList.remove('show');
+      els.challengeModal.classList.remove('show');
+    }
+  });
+
+  els.soundToggle.addEventListener('click', () => {
+    state.soundOn = !state.soundOn;
+    if (state.soundOn) ensureAudio();
+    els.soundToggle.textContent = 'Sound: ' + (state.soundOn ? 'ON' : 'OFF');
+    save();
+  });
+
+  els.prestigeBtn.addEventListener('click', () => {
+    let gain = potentialShards();
+    if (gain <= 0) return;
+    if (state.completedChallenges.soloRun) gain += 1;
+    const newTotal = state.shards + gain;
+    const msg =
+      'Prestige now?\n\n' +
+      '+' + gain + ' Shards (total ' + newTotal + ', ×' + (1 + newTotal * SHARD_BONUS).toFixed(2) + ' permanent multiplier)\n\n' +
+      'Resets: all shapes, all forgers, this-run progress.\n' +
+      'Keeps: Shards, achievements, auto-combine unlocks, offline cap, challenge rewards.';
+    if (!confirm(msg)) return;
+
+    state.shards = newTotal;
+    state.circles = 0; state.squares = 0;
+    state.triangles = 0; state.pentagons = 0;
+    state.hexagons = 0; state.stars = 0;
+    state.circleForgers = 0; state.squareForgers = 0;
+    state.circlesThisRun = 0;
+    state.lifetimePrestiges += 1;
+    floats.length = 0;
+    floats.push({
+      x: canvas.width / 2, y: canvas.height / 2,
+      text: '+' + gain + ' ◆', life: 3, color: COLORS.shard, size: 36,
+    });
+    spawnBurst(canvas.width / 2, canvas.height / 2, 60, COLORS.shard, 220, 1.4);
+    playPrestigeSound();
+    save();
+  });
+
+  els.resetBtn.addEventListener('click', () => {
+    if (confirm('Reset all progress?')) {
+      localStorage.removeItem(SAVE_KEY);
+      location.reload();
+    }
+  });
+
+  // ===== SAVE / LOAD =====
+  function save() {
+    const data = { lastSave: Date.now() };
+    for (const k of SAVED_KEYS) data[k] = state[k];
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) {}
+  }
+  function load() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return 0;
+      const data = JSON.parse(raw);
+      const lastSave = data.lastSave || 0;
+      delete data.lastSave;
+      Object.assign(state, data);
+      if (state.circlesThisRun === 0 && state.circles > 0) state.circlesThisRun = state.circles;
+      if (state.lifetimeCircles < state.circlesThisRun) state.lifetimeCircles = state.circlesThisRun;
+      if (!state.achievements) state.achievements = {};
+      if (!state.completedChallenges) state.completedChallenges = {};
+      if (typeof state.soundOn !== 'boolean') state.soundOn = true;
+      if (!lastSave) return 0;
+      return Math.min((Date.now() - lastSave) / 1000, offlineCapSec());
+    } catch (e) { console.warn('save load failed', e); return 0; }
+  }
+
+  function applyOfflineProgress(sec) {
+    const cGain = circlesPerSec() * sec;
+    const sGain = squaresPerSec() * sec;
+    state.circles += cGain;
+    state.squares += sGain;
+    state.circlesThisRun += cGain;
+    state.lifetimeCircles += cGain;
+    if (cGain >= 1 || sGain >= 1) showWelcomeBack(sec, cGain, sGain);
+  }
+
+  function showWelcomeBack(sec, c, s) {
+    const cap = sec >= offlineCapSec() ? ' <span style="opacity:0.7">(capped at ' + OFFLINE_TIERS[state.offlineCapTier].hours + 'h)</span>' : '';
+    els.welcomeBack.innerHTML =
+      'Welcome back! Away for <b>' + formatTime(sec) + '</b>' + cap +
+      '<br>Earned <b style="color:#e94560">+' + format(c) + ' circles</b> &middot; ' +
+      '<b style="color:#f5a623">+' + format(s) + ' squares</b>' +
+      '<br><span style="opacity:0.55; font-size:12px">click to dismiss</span>';
+    els.welcomeBack.classList.add('show');
+    els.welcomeBack.onclick = () => els.welcomeBack.classList.remove('show');
+    setTimeout(() => els.welcomeBack.classList.remove('show'), 10000);
+  }
+
+  // ===== ACHIEVEMENTS =====
+  const achQueue = [];
+  let achToastBusy = false;
+
+  function checkAchievements() {
+    let unlocked = false;
+    for (const a of ACHIEVEMENTS) {
+      if (!state.achievements[a.id] && a.check()) {
+        state.achievements[a.id] = true;
+        achQueue.push(a);
+        unlocked = true;
+      }
+    }
+    if (unlocked) pumpAchToast();
+  }
+  function pumpAchToast() {
+    if (achToastBusy || achQueue.length === 0) return;
+    achToastBusy = true;
+    const a = achQueue.shift();
+    const t = els.achToast;
+    t.innerHTML =
+      '<div style="font-size:11px;opacity:0.85;letter-spacing:1px">ACHIEVEMENT UNLOCKED</div>' +
+      '<b style="font-size:14px">' + a.name + '</b>' +
+      '<div style="font-size:11px;opacity:0.85;margin-top:2px">' + a.desc + '</div>';
+    t.classList.add('show');
+    playAchievementSound();
+    setTimeout(() => {
+      t.classList.remove('show');
+      setTimeout(() => { achToastBusy = false; pumpAchToast(); }, 450);
+    }, 2500);
+  }
+  function renderAchList() {
+    let html = '';
+    for (const a of ACHIEVEMENTS) {
+      const unlocked = !!state.achievements[a.id];
+      html += '<div class="ach-item' + (unlocked ? ' unlocked' : '') + '">';
+      html += '<div class="ach-icon">' + (unlocked ? '✓' : '•') + '</div>';
+      html += '<div class="ach-info">';
+      html += '<div class="ach-name">' + a.name + '</div>';
+      html += '<div class="ach-desc">' + a.desc + '</div>';
+      html += '</div></div>';
+    }
+    els.achList.innerHTML = html;
+    els.achStat.textContent = achievementCount() + ' / ' + ACHIEVEMENTS.length + ' · +' + achievementCount() + '% production';
+  }
+
+  // ===== CHALLENGES =====
+  function startChallenge(id) {
+    if (state.activeChallenge) return;
+    const c = CHALLENGES.find(x => x.id === id);
+    if (!c) return;
+    if (!confirm('Start "' + c.name + '" challenge?\n\nRestriction: ' + c.desc + '\nGoal: ' + c.goalLabel + '\nReward: ' + c.reward + '\n\nThis resets your current run (no shards earned).')) return;
+    state.activeChallenge = id;
+    state.circles = 0; state.squares = 0;
+    state.triangles = 0; state.pentagons = 0;
+    state.hexagons = 0; state.stars = 0;
+    state.circleForgers = 0; state.squareForgers = 0;
+    state.circlesThisRun = 0;
+    if (id === 'noAutopilot') {
+      state.autoTriangleOn = false;
+      state.autoPentagonOn = false;
+      state.autoHexagonOn = false;
+      state.autoStarOn = false;
+    }
+    save();
+    renderChallengeList();
+  }
+  function abandonChallenge() {
+    if (!state.activeChallenge) return;
+    if (!confirm('Abandon current challenge? Your run state will be reset.')) return;
+    state.activeChallenge = null;
+    state.circles = 0; state.squares = 0;
+    state.triangles = 0; state.pentagons = 0;
+    state.hexagons = 0; state.stars = 0;
+    state.circleForgers = 0; state.squareForgers = 0;
+    state.circlesThisRun = 0;
+    save();
+    renderChallengeList();
+  }
+  function checkChallenge() {
+    if (!state.activeChallenge) return;
+    const c = CHALLENGES.find(x => x.id === state.activeChallenge);
+    if (!c) return;
+    if (state.circlesThisRun >= c.goal && !state.completedChallenges[c.id]) {
+      state.completedChallenges[c.id] = true;
+      state.activeChallenge = null;
+      els.welcomeBack.innerHTML =
+        '<div style="font-size:16px;color:#ffd700;font-weight:bold">CHALLENGE COMPLETE!</div>' +
+        '<div style="margin:4px 0">' + c.name + '</div>' +
+        '<div style="font-size:12px;color:#7ed957">Reward: ' + c.reward + '</div>' +
+        '<div style="opacity:0.55;font-size:11px;margin-top:6px">click to dismiss</div>';
+      els.welcomeBack.classList.add('show');
+      els.welcomeBack.onclick = () => els.welcomeBack.classList.remove('show');
+      setTimeout(() => els.welcomeBack.classList.remove('show'), 8000);
+      spawnBurst(canvas.width / 2, canvas.height / 2, 60, COLORS.shard, 220, 1.4);
+      playPrestigeSound();
+      save();
+    }
+  }
+  function renderChallengeList() {
+    let html = '';
+    for (const c of CHALLENGES) {
+      const completed = !!state.completedChallenges[c.id];
+      const active = state.activeChallenge === c.id;
+      const cls = completed ? 'completed' : (active ? 'active' : '');
+      html += '<div class="chal-item ' + cls + '">';
+      html += '<div class="chal-name">' + c.name + (completed ? ' ✓' : '') + '</div>';
+      html += '<div class="chal-desc">' + c.desc + ' Goal: ' + c.goalLabel + '.</div>';
+      html += '<div class="chal-reward">Reward: ' + c.reward + '</div>';
+      html += '<div class="chal-action">';
+      if (completed) {
+        html += '<span style="opacity:0.7">Completed</span>';
+      } else if (active) {
+        const pct = Math.min(100, Math.floor(state.circlesThisRun / c.goal * 100));
+        html += '<span class="chal-progress">' + format(state.circlesThisRun) + ' / ' + format(c.goal) + ' (' + pct + '%)</span>';
+        html += '<button data-action="abandon">Abandon</button>';
+      } else if (state.activeChallenge) {
+        html += '<span style="opacity:0.55">Finish current challenge first</span>';
+      } else {
+        html += '<button data-action="start" data-id="' + c.id + '">Start Challenge</button>';
+      }
+      html += '</div></div>';
+    }
+    els.challengeList.innerHTML = html;
+    const completedCount = Object.keys(state.completedChallenges).length;
+    els.challengeStat.textContent = completedCount + ' / ' + CHALLENGES.length + ' completed';
+  }
+
+  // ===== AUTO-COMBINE =====
+  function runAutoCombines() {
+    if (state.activeChallenge === 'noAutopilot') return;
+    const reserveT = (state.autoStarUnlocked && state.autoStarOn) ? COMBINE_STAR.triangles : 0;
+    const reserveP = (state.autoStarUnlocked && state.autoStarOn) ? COMBINE_STAR.pentagons : 0;
+
+    if (state.autoTriangleUnlocked && state.autoTriangleOn) {
+      while (state.circles >= COMBINE_TRI.circles && state.squares >= COMBINE_TRI.squares) {
+        state.circles -= COMBINE_TRI.circles;
+        state.squares -= COMBINE_TRI.squares;
+        state.triangles += 1;
+      }
+    }
+    if (state.autoPentagonUnlocked && state.autoPentagonOn) {
+      while (state.triangles >= COMBINE_PENT.triangles + reserveT) {
+        state.triangles -= COMBINE_PENT.triangles;
+        state.pentagons += 1;
+      }
+    }
+    if (state.autoHexagonUnlocked && state.autoHexagonOn) {
+      while (state.pentagons >= COMBINE_HEX.pentagons + reserveP) {
+        state.pentagons -= COMBINE_HEX.pentagons;
+        state.hexagons += 1;
+      }
+    }
+    if (state.autoStarUnlocked && state.autoStarOn) {
+      while (state.hexagons >= COMBINE_STAR.hexagons
+          && state.pentagons >= COMBINE_STAR.pentagons
+          && state.triangles >= COMBINE_STAR.triangles) {
+        state.hexagons -= COMBINE_STAR.hexagons;
+        state.pentagons -= COMBINE_STAR.pentagons;
+        state.triangles -= COMBINE_STAR.triangles;
+        state.stars += 1;
+      }
+    }
+  }
+
+  // ===== BOOT =====
+  els.soundToggle.textContent = 'Sound: ' + (state.soundOn ? 'ON' : 'OFF');
+  const initialOfflineSec = load();
+  els.soundToggle.textContent = 'Sound: ' + (state.soundOn ? 'ON' : 'OFF');
+  if (initialOfflineSec > 10) applyOfflineProgress(initialOfflineSec);
+  setInterval(save, 5000);
+  window.addEventListener('beforeunload', save);
+
+  let hiddenAt = null;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      save();
+      hiddenAt = Date.now();
+    } else {
+      if (hiddenAt) {
+        const elapsedSec = Math.min((Date.now() - hiddenAt) / 1000, offlineCapSec());
+        if (elapsedSec > 10) applyOfflineProgress(elapsedSec);
+        hiddenAt = null;
+      }
+      lastTime = performance.now();
+    }
+  });
+
+  // ===== DRAWING =====
+  function drawPolygon(x, y, sides, r, color, rotation) {
+    rotation = rotation || 0;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (let i = 0; i < sides; i++) {
+      const a = rotation + (i / sides) * Math.PI * 2 - Math.PI / 2;
+      const px = x + Math.cos(a) * r;
+      const py = y + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+  function drawStarShape(x, y, r, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    const points = 5;
+    for (let i = 0; i < points * 2; i++) {
+      const a = (i / (points * 2)) * Math.PI * 2 - Math.PI / 2;
+      const rad = (i % 2 === 0) ? r : r * 0.42;
+      const px = x + Math.cos(a) * rad;
+      const py = y + Math.sin(a) * rad;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+  function drawOrbit(now, cx, cy, count, maxVisible, orbitR, speed, drawFn) {
+    const n = Math.min(count, maxVisible);
+    if (n === 0) return;
+    for (let i = 0; i < n; i++) {
+      const angle = now * speed * 0.001 + (i / n) * Math.PI * 2;
+      const x = cx + Math.cos(angle) * orbitR;
+      const y = cy + Math.sin(angle) * orbitR;
+      drawFn(x, y);
+    }
+  }
+
+  // ===== MAIN LOOP =====
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, (now - lastTime) / 1000);
+    lastTime = now;
+
+    const cGain = circlesPerSec() * dt;
+    state.circles += cGain;
+    state.circlesThisRun += cGain;
+    state.lifetimeCircles += cGain;
+    state.squares += squaresPerSec() * dt;
+
+    runAutoCombines();
+    checkChallenge();
+    checkAchievements();
+
+    state.clickPulse = Math.max(0, state.clickPulse - dt * 4);
+    updateParticles(dt);
+
+    for (let i = floats.length - 1; i >= 0; i--) {
+      floats[i].life -= dt;
+      floats[i].y -= dt * 50;
+      if (floats[i].life <= 0) floats.splice(i, 1);
+    }
+
+    ctx.fillStyle = '#16213e';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const cx = canvas.width / 2;
+    const cy = canvas.height / 2;
+
+    drawOrbit(now, cx, cy, state.stars, 5, 180, 0.25, (x, y) => {
+      ctx.shadowColor = COLORS.star;
+      ctx.shadowBlur = 12;
+      drawStarShape(x, y, 11, COLORS.star);
+      ctx.shadowBlur = 0;
+    });
+    drawOrbit(now, cx, cy, state.hexagons, 8, 158, 0.35, (x, y) => drawPolygon(x, y, 6, 9, COLORS.hexagon));
+    drawOrbit(now, cx, cy, state.pentagons, 8, 135, 0.45, (x, y) => drawPolygon(x, y, 5, 8, COLORS.pentagon));
+    drawOrbit(now, cx, cy, state.triangles, 8, 110, 0.6, (x, y) => drawPolygon(x, y, 3, 7, COLORS.triangle));
+
+    const breathe = 1 + Math.sin(now * 0.001) * 0.02;
+    const radius = 80 * breathe * (1 + state.clickPulse * 0.18);
+
+    ctx.fillStyle = COLORS.circle;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255,255,255,0.65)';
+    ctx.font = '14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('click to forge', cx, cy + 4);
+
+    drawParticles();
+
+    for (const f of floats) {
+      ctx.font = 'bold ' + (f.size || 20) + 'px sans-serif';
+      ctx.fillStyle = f.color || '#fff';
+      ctx.globalAlpha = Math.max(0, Math.min(1, f.life / (f.size ? 3 : 1)));
+      ctx.fillText(f.text, f.x, f.y);
+    }
+    ctx.globalAlpha = 1;
+
+    updateUI();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+</script>
+</body>
+</html>
